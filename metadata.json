@@ -1,0 +1,7 @@
+{
+  "name": "TravelCard Pro (國旅卡隨身助理)",
+  "description": "A smart assistant for Taiwan National Travel Card users. Features quota management and verified store search.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
