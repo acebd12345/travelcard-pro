@@ -1,6 +1,6 @@
 import React from 'react';
 import { Store, QuotaType } from '../types';
-import { MapPin, Phone, ExternalLink, ShieldAlert, Star, Info, Navigation, DollarSign } from 'lucide-react';
+import { MapPin, Phone, ExternalLink, ShieldAlert, Star, Info, Navigation } from 'lucide-react';
 
 interface Props {
   store: Store;

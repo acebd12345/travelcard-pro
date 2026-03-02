@@ -53,7 +53,7 @@ const QuotaVisualizer: React.FC<Props> = ({ status }) => {
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col justify-center items-center pointer-events-none" aria-hidden="true">
               <span className="text-xs text-gray-400">觀光</span>
-              <span className="text-sm font-bold text-blue-600">${tourismRemaining}</span>
+              <span className="text-sm font-bold text-blue-600">NT${tourismRemaining}</span>
             </div>
           </div>
           <div className="mt-2 text-center" aria-hidden="true">
@@ -86,7 +86,7 @@ const QuotaVisualizer: React.FC<Props> = ({ status }) => {
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col justify-center items-center pointer-events-none" aria-hidden="true">
               <span className="text-xs text-gray-400">自行</span>
-              <span className="text-sm font-bold text-emerald-600">${generalRemaining}</span>
+              <span className="text-sm font-bold text-emerald-600">NT${generalRemaining}</span>
             </div>
           </div>
           <div className="mt-2 text-center" aria-hidden="true">

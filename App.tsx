@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Compass, 
   CreditCard, 
@@ -122,106 +122,110 @@ const App = () => {
         parquetRead({
           file: arrayBuffer,
           onComplete: (data: any[][]) => {
-            // Guard clause for empty or malformed parquet data
-            if (!data || data.length === 0) {
-                console.warn("Parquet data empty");
-                reject(new Error("Parquet data is empty"));
-                return;
+            try {
+              // Guard clause for empty or malformed parquet data
+              if (!data || data.length === 0) {
+                  console.warn("Parquet data empty");
+                  reject(new Error("Parquet data is empty"));
+                  return;
+              }
+
+              // Create column name -> index map
+              const colIdx: Record<string, number> = {};
+              headers.forEach((name: string, i: number) => {
+                  colIdx[name] = i;
+              });
+
+              const parsedStores: Store[] = [];
+
+              for (let i = 0; i < data.length; i++) {
+                 const row = data[i];
+                 // Helper to safely get value by column name
+                 const getVal = (key: string) => {
+                     const idx = colIdx[key];
+                     return idx !== undefined ? row[idx] : undefined;
+                 };
+
+                 const ind = getVal('ind');
+                 const name = getVal('name');
+                 const id = getVal('id') || `${name}-${i}`;
+                 const city = getVal('city') || '';
+                 const district = getVal('district') || '';
+                 const addressDetails = getVal('address') || '';
+                 const lat = parseFloat(getVal('lat'));
+                 const lng = parseFloat(getVal('lng'));
+                 const phone = getVal('phone') || '';
+                 const description = getVal('review_summary');
+                 const ratingStr = getVal('rating') || "0/5";
+                 const hidden_tags = getVal('hidden_tags') || "";
+
+                 // New fields
+                 const price = getVal('price');
+                 const ratingLevel = getVal('rating_level');
+
+                 // Determine Price Level (1-4)
+                 let calculatedPriceLevel = 0;
+                 if (typeof price === 'string') {
+                     // If it contains $, count them
+                     if (price.includes('$')) {
+                         calculatedPriceLevel = Math.min(price.replace(/[^$]/g, "").length, 4);
+                     }
+                     // Fallback: simple numeric check if raw data uses "1","2","3"
+                     else if (!isNaN(parseInt(price, 10))) {
+                         const p = parseInt(price, 10);
+                         if (p > 0 && p <= 4) calculatedPriceLevel = p;
+                     }
+                 }
+
+                 let category = StoreCategory.RETAIL;
+                 let quotaType = [QuotaType.GENERAL];
+                 let warnings = undefined;
+
+                 if (ind === '旅宿業') {
+                  category = StoreCategory.HOTEL;
+                  quotaType = [QuotaType.TOURISM];
+                  warnings = '請務必使用官網訂房，勿使用 Agoda/Booking 等第三方平台，以免無法核銷。';
+                 } else if (ind === '其他業別-餐飲') {
+                  category = StoreCategory.RESTAURANT;
+                 } else if (ind === '其他業別-服飾') {
+                  category = StoreCategory.RETAIL;
+                 }
+
+                 const rating = parseFloat(typeof ratingStr === 'string' ? ratingStr.split('/')[0] : ratingStr) || 0;
+
+                 const tags = [];
+                 if (hidden_tags && typeof hidden_tags === 'string' && hidden_tags.trim()) tags.push(hidden_tags.trim());
+                 if (category === StoreCategory.HOTEL) tags.push("國旅卡特約");
+                 if (category === StoreCategory.RESTAURANT) tags.push("美食");
+
+                 const fullAddress = `${city}${district}${addressDetails}`;
+
+                 if (!isNaN(lat) && !isNaN(lng)) {
+                  parsedStores.push({
+                    id,
+                    name,
+                    category,
+                    address: fullAddress,
+                    phone,
+                    lat,
+                    lng,
+                    officialUrl: `https://www.google.com/search?q=${encodeURIComponent(name)}`,
+                    rating,
+                    ratingLevel,
+                    price,
+                    priceLevel: calculatedPriceLevel,
+                    tags,
+                    quotaType,
+                    warnings,
+                    description
+                  });
+                 }
+              }
+
+              resolve(parsedStores);
+            } catch (err) {
+              reject(err);
             }
-
-            // Create column name -> index map
-            const colIdx: Record<string, number> = {};
-            headers.forEach((name: string, i: number) => {
-                colIdx[name] = i;
-            });
-            
-            const parsedStores: Store[] = [];
-            
-            for (let i = 0; i < data.length; i++) {
-               const row = data[i];
-               // Helper to safely get value by column name
-               const getVal = (key: string) => {
-                   const idx = colIdx[key];
-                   return idx !== undefined ? row[idx] : undefined;
-               };
-
-               const ind = getVal('ind');
-               const name = getVal('name');
-               const id = getVal('id') || `${name}-${i}`;
-               const city = getVal('city') || '';
-               const district = getVal('district') || '';
-               const addressDetails = getVal('address') || '';
-               const lat = parseFloat(getVal('lat'));
-               const lng = parseFloat(getVal('lng'));
-               const phone = getVal('phone') || '';
-               const description = getVal('review_summary');
-               const ratingStr = getVal('rating') || "0/5";
-               const hidden_tags = getVal('hidden_tags') || "";
-               
-               // New fields
-               const price = getVal('price');
-               const ratingLevel = getVal('rating_level');
-
-               // Determine Price Level (1-4)
-               let calculatedPriceLevel = 0;
-               if (typeof price === 'string') {
-                   // If it contains $, count them
-                   if (price.includes('$')) {
-                       calculatedPriceLevel = price.replace(/[^$]/g, "").length;
-                   } 
-                   // Fallback: simple numeric check if raw data uses "1","2","3"
-                   else if (!isNaN(parseInt(price))) {
-                       const p = parseInt(price);
-                       if (p > 0 && p <= 5) calculatedPriceLevel = p;
-                   }
-               }
-
-               let category = StoreCategory.RETAIL;
-               let quotaType = [QuotaType.GENERAL];
-               let warnings = undefined;
-
-               if (ind === '旅宿業') {
-                category = StoreCategory.HOTEL;
-                quotaType = [QuotaType.TOURISM];
-                warnings = '請務必使用官網訂房，勿使用 Agoda/Booking 等第三方平台，以免無法核銷。';
-               } else if (ind === '其他業別-餐飲') {
-                category = StoreCategory.RESTAURANT;
-               } else if (ind === '其他業別-服飾') {
-                category = StoreCategory.RETAIL;
-               }
-
-               const rating = parseFloat(typeof ratingStr === 'string' ? ratingStr.split('/')[0] : ratingStr) || 0;
-              
-               const tags = [];
-               if (hidden_tags && typeof hidden_tags === 'string' && hidden_tags.trim()) tags.push(hidden_tags.trim());
-               if (category === StoreCategory.HOTEL) tags.push("國旅卡特約");
-               if (category === StoreCategory.RESTAURANT) tags.push("美食");
-
-               const fullAddress = `${city}${district}${addressDetails}`;
-
-               if (!isNaN(lat) && !isNaN(lng)) {
-                parsedStores.push({
-                  id,
-                  name,
-                  category,
-                  address: fullAddress,
-                  phone,
-                  lat,
-                  lng,
-                  officialUrl: `https://www.google.com/search?q=${encodeURIComponent(name)}`,
-                  rating,
-                  ratingLevel,
-                  price,
-                  priceLevel: calculatedPriceLevel,
-                  tags,
-                  quotaType,
-                  warnings,
-                  description
-                });
-               }
-            }
-
-            resolve(parsedStores);
           }
         });
       } catch (e) {
@@ -291,8 +295,8 @@ const App = () => {
     if (!newTxAmount || !newTxStore) return;
     
     // Input Validation: Ensure amount is a number
-    const amount = parseInt(newTxAmount);
-    if (isNaN(amount)) {
+    const amount = parseInt(newTxAmount, 10);
+    if (isNaN(amount) || amount <= 0) {
         alert("請輸入有效的金額");
         return;
     }
@@ -364,12 +368,42 @@ const App = () => {
   };
 
   const togglePriceLevel = (level: number) => {
-    setSelectedPriceLevels(prev => 
-      prev.includes(level) 
-        ? prev.filter(l => l !== level) 
+    setSelectedPriceLevels(prev =>
+      prev.includes(level)
+        ? prev.filter(l => l !== level)
         : [...prev, level]
     );
   };
+
+  // --- Memoized Filtered Stores ---
+  const displayStores = useMemo(() => {
+    let result = stores.map(store => {
+      let distance: number | undefined = undefined;
+      if (userLocation) {
+        distance = calculateDistance(userLocation.lat, userLocation.lng, store.lat, store.lng);
+      }
+      return { ...store, distance };
+    });
+
+    result = result.filter(store => {
+      const matchesSearch = store.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            store.address.includes(searchQuery);
+      const matchesCategory = activeCategory === 'ALL' || store.category === activeCategory;
+      const matchesRating = store.rating >= minRating;
+      const matchesDistance = maxDistance === null || (store.distance !== undefined && store.distance <= maxDistance);
+      const matchesPrice = selectedPriceLevels.length === 0 ||
+                           (store.priceLevel !== undefined && selectedPriceLevels.includes(store.priceLevel));
+      return matchesSearch && matchesCategory && matchesRating && matchesDistance && matchesPrice;
+    });
+
+    if (userLocation && searchQuery === '') {
+      result.sort((a, b) => (a.distance || 0) - (b.distance || 0));
+    }
+
+    return result;
+  }, [stores, userLocation, searchQuery, activeCategory, minRating, maxDistance, selectedPriceLevels]);
+
+  const hasActiveFilters = minRating > 0 || maxDistance !== null || selectedPriceLevels.length > 0;
 
   // --- Views ---
 
@@ -408,7 +442,7 @@ const App = () => {
                 </div>
                 <div className="text-right">
                   <div className={`font-bold ${tx.quotaType === QuotaType.TOURISM ? 'text-blue-600' : 'text-emerald-600'}`}>
-                    ${tx.amount.toLocaleString()}
+                    NT${tx.amount.toLocaleString()}
                   </div>
                   <div className="text-xs text-gray-400 mb-1">
                     {tx.quotaType === QuotaType.TOURISM ? '觀光' : '自行'}
@@ -430,34 +464,6 @@ const App = () => {
   );
 
   const renderExplore = () => {
-    let displayStores = stores.map(store => {
-      let distance = undefined;
-      if (userLocation) {
-        distance = calculateDistance(userLocation.lat, userLocation.lng, store.lat, store.lng);
-      }
-      return { ...store, distance };
-    });
-
-    displayStores = displayStores.filter(store => {
-      const matchesSearch = store.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            store.address.includes(searchQuery);
-      const matchesCategory = activeCategory === 'ALL' || store.category === activeCategory;
-      const matchesRating = store.rating >= minRating;
-      const matchesDistance = maxDistance === null || (store.distance !== undefined && store.distance <= maxDistance);
-      
-      // Price Filter: If no price selected, show all. Otherwise match selected levels.
-      const matchesPrice = selectedPriceLevels.length === 0 || 
-                           (store.priceLevel !== undefined && selectedPriceLevels.includes(store.priceLevel));
-      
-      return matchesSearch && matchesCategory && matchesRating && matchesDistance && matchesPrice;
-    });
-
-    if (userLocation && searchQuery === '') {
-      displayStores.sort((a, b) => (a.distance || 0) - (b.distance || 0));
-    }
-
-    const hasActiveFilters = minRating > 0 || maxDistance !== null || selectedPriceLevels.length > 0;
-
     return (
       <div className="flex flex-col h-screen pb-20 animate-[fadeIn_0.3s_ease-out]">
         <header className="bg-white p-4 shadow-sm z-10 flex-shrink-0">

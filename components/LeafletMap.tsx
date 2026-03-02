@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 // We import L for types, but at runtime we rely on window.L for global plugins
 import { Store, StoreCategory, QuotaType } from '../types';
-import { 
-  X, 
-  Navigation, 
-  Phone, 
-  MapPin, 
-  Star, 
-  Info,
+import {
+  X,
+  Navigation,
+  Phone,
+  MapPin,
+  Star,
   ExternalLink,
   ShieldAlert
 } from 'lucide-react';
