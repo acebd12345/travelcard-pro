@@ -103,15 +103,26 @@ const StoreItem: React.FC<Props> = ({ store, distance }) => {
                 <span key={tag} className="text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded" role="listitem">#{tag}</span>
             ))}
         </div>
-        <a
-          href={store.officialUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center bg-blue-600 text-white text-sm px-4 py-2 rounded-lg font-medium shadow-sm active:scale-95 transition-transform whitespace-nowrap ml-2"
-        >
-          {store.category === 'HOTEL' ? '官網訂房' : '搜尋店家'}
-          <ExternalLink size={16} className="ml-2" aria-hidden="true" />
-        </a>
+        <div className="flex space-x-2 ml-2">
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center bg-blue-600 text-white text-sm px-3 py-2 rounded-lg font-medium shadow-sm active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <Navigation size={14} className="mr-1" aria-hidden="true" />
+            導航
+          </a>
+          <a
+            href={store.officialUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center bg-gray-100 text-gray-800 text-sm px-3 py-2 rounded-lg font-medium shadow-sm active:scale-95 transition-transform whitespace-nowrap"
+          >
+            {store.category === 'HOTEL' ? '官網訂房' : '搜尋店家'}
+            <ExternalLink size={14} className="ml-1" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </article>
   );
